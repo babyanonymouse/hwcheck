@@ -14,57 +14,70 @@ A portable, single-file Windows diagnostic tool for running hardware and softwar
 - **Fast**: Complete inspection in seconds
 - **Multi-format Output**: TXT, CSV, and HTML reports
 
-### Variant 2: Linux Bootable ISO (This Branch - iso-bootable)
-A bootable ISO based on Ubuntu/Debian for **pre-OS hardware audits**. Run on any PC/laptop without an installed operating system to verify hardware before OS installation.
+### Variant 2: Linux Bootable ISO (Planned — See [ISO_BUILD_PLAN.md](ISO_BUILD_PLAN.md))
+> **Note:** The Linux Bootable ISO variant is currently **planned and not yet implemented** in this repository (`iso-build/` does not exist yet). See [ISO_BUILD_PLAN.md](ISO_BUILD_PLAN.md) for the full implementation roadmap.
+
+A planned bootable ISO based on Debian 12 (Bookworm) for **pre-OS hardware audits**. Run on any PC/laptop without an installed operating system to verify hardware before OS installation.
 
 **Key Characteristics:**
 - **Bootable**: USB-bootable ISO, no OS dependencies
 - **Pre-OS Environment**: Full diagnostics before OS installation
 - **Live System**: Runs entirely from RAM/USB (non-destructive)
-- **Complete Feature Parity**: Preserves all Windows variant checks (CPU, RAM, Battery, Storage, Security, Network, Peripherals, Performance)
+- **Broad Hardware Parity**: Adapts core hardware checks for pre-OS inspection (CPU, RAM, Battery, Storage, Network, Peripherals, Performance); OS-only checks (Windows activation, antivirus/firewall) are skipped and BitLocker is partial
 - **Multi-format Output**: TXT, CSV, HTML reports (saved to USB or network)
 - **Comprehensive**: 50+ hardware and software checks adapted for UEFI/BIOS level diagnostics
 
 ---
 
-## ℹ️ About This Branch: ISO Bootable Variant
+## ℹ️ About the ISO Bootable Variant
 
-**This is the `iso-bootable` branch**, specialized for creating a bootable diagnostic ISO. Use this for:
+**The ISO bootable variant is planned** for creating a bootable diagnostic ISO. Once implemented, use it for:
 - ✅ Pre-OS hardware inspection (no OS required)
 - ✅ Diagnosing broken/non-booting systems
 - ✅ Full audit before committing to OS installation
 - ✅ BIOS/firmware-level hardware verification
 - ✅ Multi-machine fleet auditing via bootable USB
 
-**Not on this branch?** Switch to main branch (`main` or `master`) for the Windows CMD variant.
+For immediate use on Windows, run `LaptopInspector.bat` from the `main` branch.
 
 ---
 
-## Quick Start — ISO Bootable Variant
+## Quick Start — ISO Bootable Variant (Planned)
+
+> **Status:** Not yet runnable from this checkout — the `iso-build/` directory and scripts described below have not been created yet. Follow [ISO_BUILD_PLAN.md](ISO_BUILD_PLAN.md) to implement them first.
 
 ### Building the ISO
 
 #### Prerequisites
-- Linux machine (Ubuntu/Debian-based recommended)
+- Linux machine (Debian 12 or Ubuntu 22.04+ recommended)
 - `live-build` package installed
-- ~5GB free disk space
-- ~30 minutes build time
+- 10GB+ free disk space (for build artifacts and ISO)
+- ~20–45 minutes build time
 
-#### Build Process
+#### Planned Build Process
 
 ```bash
 # Clone this repository
-git clone https://github.com/yourusername/hwcheck.git
+git clone https://github.com/bradleymaina/hwcheck.git
 cd hwcheck
 
-# Checkout iso-bootable branch (you're likely already here)
+# Checkout iso-bootable branch (once created)
 git checkout iso-bootable
 
-# Navigate to ISO build directory
+# Navigate to ISO build directory (planned; not yet in repository)
 cd iso-build/
 
 # Install dependencies
-sudo apt-get install live-build live-config
+sudo apt-get install live-build live-config live-boot
+
+# Initialize live-build configuration
+sudo lb config \
+  --architectures amd64 \
+  --distribution bookworm \
+  --archive-areas "main contrib non-free non-free-firmware" \
+  --binary-images iso-hybrid \
+  --bootappend-live "boot=live components username=liveuser quiet splash" \
+  --bootloaders "grub-efi syslinux"
 
 # Build the ISO
 sudo lb build
@@ -155,12 +168,12 @@ diskutil ejectDisk /dev/diskX
    - Desktop shortcut available
    - Or run from terminal: `laptop-inspector`
 5. **View Results**
-   - Reports folder: `/home/liveuser/Reports/`
+   - Reports folder: `$HOME/Reports/` (default live user `liveuser` when configured via `username=liveuser` in `ISO_BUILD_PLAN.md`)
    - Export to USB drive or network
 
 ### Output (Pre-OS)
 - **Console**: Real-time inspection progress
-- **Reports folder** (`/home/liveuser/Reports/`): Three formats created per run
+- **Reports folder** (`$HOME/Reports/`): Three formats created per run
 - **USB Export**: Save reports to USB for transfer to Windows/Linux machines
 
 ---
@@ -200,10 +213,19 @@ hwcheck/                      # Repository root
 │   ├── battery_report_YYYY-MM-DD_HH-mm-ss.html
 │   └── history.csv
 │
-└── iso-build/                # ISO BOOTABLE VARIANT (This Branch)
-    ├── auto/                 # Live-build configuration
+└── iso-build/                # ISO BOOTABLE VARIANT (Planned — see ISO_BUILD_PLAN.md)
+    ├── auto/                 # Live-build control scripts
     │   ├── config            # Build settings
-    │   └── build             # Build hooks and customization
+    │   └── clean             # Clean script
+    │
+    ├── config/
+    │   └── hooks/live/       # Custom build hooks run by live-build
+    │       ├── 10-install-packages.hook.chroot
+    │       ├── 20-install-app.hook.chroot
+    │       ├── 30-setup-skel.hook.chroot
+    │       ├── 40-register-service.hook.chroot
+    │       ├── 50-setup-desktop.hook.chroot
+    │       └── 60-cleanup.hook.chroot
     │
     ├── includes.chroot/      # Files to include in ISO
     │   ├── usr/local/bin/
@@ -218,13 +240,12 @@ hwcheck/                      # Repository root
     │   │
     │   ├── etc/                        # System configuration
     │   │   ├── hostname
-    │   │   └── systemd/system/
-    │   │       └── laptop-inspector.service  # Auto-start service
-    │   │
-    │   └── home/liveuser/
-    │       ├── Desktop/
-    │       │   └── Laptop_Inspector.desktop  # GUI shortcut
-    │       └── Reports/                      # Default output location
+    │   │   ├── systemd/system/
+    │   │   │   └── laptop-inspector.service  # Auto-start service
+    │   │   └── skel/                         # Seeded into live user home by live-config
+    │   │       ├── Desktop/
+    │   │       │   └── Laptop_Inspector.desktop  # GUI shortcut
+    │   │       └── Reports/                      # Default output location
     │
     ├── Makefile              # Build automation
     ├── build.sh              # Build script wrapper
@@ -235,10 +256,11 @@ hwcheck/                      # Repository root
 
 ### ISO Build Directory Details
 
-**`iso-build/`** contains everything needed to create a bootable ISO:
+**`iso-build/`** (planned) will contain everything needed to create a bootable ISO:
 - **`auto/config`** — Live-build configuration (packages, hostname, locale)
-- **`auto/build`** — Custom build hooks (install scripts, service registration)
-- **`includes.chroot/`** — Files embedded in the ISO root filesystem
+- **`auto/clean`** — Clean script to reset build state
+- **`config/hooks/live/`** — Custom build hooks (install scripts, skel setup, service registration, cleanup)
+- **`includes.chroot/`** — Files embedded in the ISO root filesystem (with user defaults seeded under `etc/skel/`)
 - **`Makefile`** — Automated build orchestration
 - **`build.sh`** — User-friendly build wrapper
 
@@ -301,7 +323,7 @@ The **ISO bootable variant** runs a lightweight Ubuntu/Debian live environment t
 | **Running Processes** | `Get-Process` | `ps aux` | ✅ Full |
 | **Memory Consumers** | Task Manager | `ps aux --sort=-%mem` | ✅ Full |
 | **Startup Programs** | WMI + Registry | `/etc/init.d/`, `systemctl list-unit-files` | ✅ Full |
-| **System Events** | Event Log | `journalctl` | ✅ Full |
+| **System Events** | Event Log | `journalctl` (live session only) | ✅ Partial |
 
 **Legend:**
 - ✅ **Full** — Feature completely available in ISO
@@ -638,9 +660,9 @@ Score: (18/28) × 100 = 64% → WARNING
 - **USB Port**: USB 2.0+ for bootable drive
 
 #### Building the ISO (Developer Requirements)
-- **OS**: Ubuntu 20.04 LTS or Debian 10+
+- **OS**: Debian 12 (Bookworm) or Ubuntu 22.04+
 - **Tools**: `live-build`, `live-config`, `live-boot`, `isolinux`
-- **Disk Space**: ~10GB free (for build artifacts)
+- **Disk Space**: 10GB+ free (for build artifacts and ISO)
 - **Build Time**: 20-45 minutes (varies by network, CPU)
 - **User Privileges**: `sudo` required for ISO build
 

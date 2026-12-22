@@ -38,7 +38,7 @@ sudo apt-get install -y \
 ### 1.3 Verify Installation
 ```bash
 lb --version  # Should show live-build version
-which isolinux  # Should return path
+test -f /usr/lib/ISOLINUX/isolinux.bin && echo "✓ isolinux installed"
 ```
 
 ### 1.4 Create Build Workspace
@@ -116,9 +116,9 @@ mkdir -p iso-build/includes.chroot/etc/skel/{Desktop,Reports}
 
 **Content**:
 - Base packages (minimal Debian Bookworm)
-- Diagnostic tools: `smartctl`, `dmidecode`, `lshw`, `inxi`, `acpi`, `hwinfo`
+- Diagnostic tools: `smartmontools` (provides `smartctl`), `dmidecode`, `lshw`, `inxi`, `acpi`, `hwinfo`
 - Desktop environment: `lxde` (lightweight)
-- Network tools: `curl`, `wget`, `iputils-ping`, `traceroute`, `netcat`
+- Network tools: `curl`, `wget`, `iputils-ping`, `traceroute`, `netcat-openbsd` (provides `nc`), `systemd-resolved`
 - Utilities: `ntfs-3g`, `dosfstools`, `vim`, `nano`, `git`
 - Python 3 (required for rich HTML templating parity)
 - Locale/timezone settings
@@ -249,8 +249,8 @@ Terminal=true
 
 ### 5.1 Configure Live User
 **Content**:
-- Do not pre-create `/home/liveuser` in includes.chroot
-- Let `live-config` create the live user dynamically at boot
+- Do not pre-create `/home/liveuser` in `includes.chroot/`
+- Configure `live-config` via `--bootappend-live "boot=live components username=liveuser quiet splash"` so the live user created at boot is consistently named `liveuser`
 - Seed default user files via `/etc/skel` (Desktop shortcut, Reports folder)
 - Ensure runtime ownership is applied to created home files
 
@@ -263,7 +263,7 @@ Terminal=true
 
 ### 5.3 Configure Network
 **Content**:
-- Enable systemd-resolved (DNS)
+- Install and enable `systemd-resolved` for DNS resolution, and symlink `/etc/resolv.conf` to `/run/systemd/resolve/stub-resolv.conf`
 - Configure Wi-Fi driver loading
 - Set up automatic ethernet at boot (if connected)
 
@@ -296,7 +296,7 @@ sudo lb config \
   --iso-preparer "Laptop Inspector Project" \
   --iso-publisher "hwcheck" \
   --iso-volume "LAPTOP_INSPECTOR" \
-  --bootappend-live "boot=live components quiet splash" \
+  --bootappend-live "boot=live components username=liveuser quiet splash" \
   --bootloaders "grub-efi syslinux"
 ```
 
