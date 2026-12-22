@@ -67,8 +67,22 @@ git checkout iso-bootable
 # Navigate to ISO build directory (planned; not yet in repository)
 cd iso-build/
 
-# Install dependencies
-sudo apt-get install live-build live-config live-boot
+# Install build dependencies (matches ISO_BUILD_PLAN.md Phase 1.2)
+sudo apt-get update
+sudo apt-get install -y \
+  live-build \
+  live-config \
+  live-boot \
+  isolinux \
+  syslinux \
+  syslinux-common \
+  xorriso \
+  grub-pc-bin \
+  grub-efi-amd64-bin \
+  mtools \
+  python3 \
+  python3-jinja2 \
+  pv  # Optional: used by the alternative USB-write command below
 
 # Initialize live-build configuration
 sudo lb config \

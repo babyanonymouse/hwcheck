@@ -116,7 +116,7 @@ mkdir -p iso-build/includes.chroot/etc/skel/{Desktop,Reports}
 
 **Content**:
 - Base packages (minimal Debian Bookworm)
-- Diagnostic tools: `smartmontools` (provides `smartctl`), `dmidecode`, `lshw`, `inxi`, `acpi`, `hwinfo`
+- Diagnostic tools: `smartmontools` (provides `smartctl`), `dmidecode`, `lshw`, `inxi`, `acpi`, `hwinfo`, `pciutils` (provides `lspci`), `usbutils` (provides `lsusb`), `mesa-utils` (provides `glxinfo`), `x11-xserver-utils` (provides `xrandr`), `nvme-cli` (provides `nvme`), `wireless-tools` (provides `iwconfig`), `bluez` (provides `bluetoothctl`), `pulseaudio-utils` (provides `pactl`), `alsa-utils` (provides `arecord`)
 - Desktop environment: `lxde` (lightweight)
 - Network tools: `curl`, `wget`, `iputils-ping`, `traceroute`, `netcat-openbsd` (provides `nc`), `systemd-resolved`
 - Utilities: `ntfs-3g`, `dosfstools`, `vim`, `nano`, `git`
